@@ -4,6 +4,9 @@ A Telegram Mini App for personal finance with an optional AI assistant. The inte
 
 ## Screens
 
+Phones get a single column with a bottom bar. Screens 900 px and wider get a sidebar and
+dashboard layouts. In Telegram on a computer, a header button switches to full screen.
+
 - **First run:** asks for your full name.
 - **Home:** a greeting with your name, total funds in the default currency, the money held in each currency, income, expense
   and savings actions, recent entries.

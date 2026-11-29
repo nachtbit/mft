@@ -10,20 +10,20 @@ function when(updated) {
   return whenLabel(day, date.getHours() * 60 + date.getMinutes(), today());
 }
 
-export default function ChatSheet({ chats, onClose }) {
+export function ChatList({ chats, onPick }) {
   async function remove(chat) {
     if (await confirmAction(`Delete the chat “${chat.title}”?`)) await chats.remove(chat.id);
   }
 
   return (
-    <Sheet title="Chats" onClose={onClose}>
+    <>
       {!chats.chats.length && <p className="muted center">No saved chats.</p>}
       {chats.removeError && <p role="alert">{chats.removeError}</p>}
       <ul className="chat-list">
         {chats.chats.map((chat) => (
           <li key={chat.id}>
             <button className="chat-row" aria-current={chat.id === chats.activeId ? 'true' : undefined}
-              disabled={chats.waiting} onClick={() => { chats.select(chat.id); onClose(); }}>
+              disabled={chats.waiting} onClick={() => { chats.select(chat.id); onPick?.(); }}>
               <strong>{chat.title}</strong>
               <small>{when(chat.updated)}</small>
             </button>
@@ -34,6 +34,14 @@ export default function ChatSheet({ chats, onClose }) {
           </li>
         ))}
       </ul>
+    </>
+  );
+}
+
+export default function ChatSheet({ chats, onClose }) {
+  return (
+    <Sheet title="Chats" onClose={onClose}>
+      <ChatList chats={chats} onPick={onClose} />
     </Sheet>
   );
 }

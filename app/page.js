@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Analytics from '../components/Analytics.js';
 import Assistant from '../components/Assistant.js';
 import EntrySheet from '../components/EntrySheet.js';
+import FullscreenButton from '../components/FullscreenButton.js';
 import { DepositSheet, GoalForm, GoalSheet } from '../components/GoalSheets.js';
 import Home from '../components/Home.js';
 import NameForm from '../components/NameForm.js';
@@ -11,6 +12,7 @@ import { AllOperations, OperationSheet } from '../components/Operations.js';
 import Profile from '../components/Profile.js';
 import Savings from '../components/Savings.js';
 import useChats from '../components/useChats.js';
+import useWide from '../components/useWide.js';
 import { Header, Icon, Logo, RatesCredit } from '../components/ui.js';
 import { CURRENCY_INFO } from '../lib/categories.js';
 import { loadRates } from '../lib/client/rates.js';
@@ -39,6 +41,7 @@ export default function Page() {
   const [sheet, setSheet] = useState(null);
   const [ai, setAi] = useState({ key: '', model: '', status: 'loading' });
   const chats = useChats(app?.backend);
+  const wide = useWide();
   const [display, setDisplay] = useState('');
   const [table, setTable] = useState(null);
   const [ratesFailed, setRatesFailed] = useState(false);
@@ -139,8 +142,10 @@ export default function Page() {
 
   return (
     <>
+      <div className="shell">
       <Header title={TABS.find(([key]) => key === tab)[1]} greetingName={tab === 'home' ? data.meta.name : ''}
         onProfile={() => setProfile(true)}>
+        <FullscreenButton />
         {tab === 'savings' && (
           <select className="currency" aria-label="Display currency" value={shownCurrency || base}
             onChange={(e) => setDisplay(e.target.value === base ? '' : e.target.value)}>
@@ -156,7 +161,8 @@ export default function Page() {
           </p>
         )}
         {tab === 'home' && (
-          <Home data={shownData} raw={data} table={table} onAdd={(kind) => setSheet({ type: 'entry', kind })} onDeposit={() => setSheet({ type: 'deposit' })}
+          <Home data={shownData} raw={data} table={table} wide={wide}
+            onOpenTab={(key) => { setTab(key); window.scrollTo(0, 0); }} onAdd={(kind) => setSheet({ type: 'entry', kind })} onDeposit={() => setSheet({ type: 'deposit' })}
             onAll={() => setSheet({ type: 'all' })} onSelect={select} />
         )}
         {tab === 'analytics' && <Analytics data={shownData} onSetLimit={() => setProfile(true)} />}
@@ -165,11 +171,13 @@ export default function Page() {
             onNew={() => setSheet({ type: 'goalForm' })} onOpen={(goal) => setSheet({ type: 'goal', goalId: goal.id })} />
         )}
         {tab === 'assistant' && (
-          <Assistant data={shownData} ai={ai} chats={chats} onSetup={() => setProfile(true)} />
+          <Assistant data={shownData} ai={ai} chats={chats} wide={wide} onSetup={() => setProfile(true)} />
         )}
         {foreign && (tab === 'analytics' || tab === 'assistant') && <p className="center"><RatesCredit /></p>}
       </main>
+      </div>
       <nav>
+        <span className="brand"><Logo />MFT</span>
         {TABS.map(([key, name, icon]) => (
           <button key={key} aria-current={tab === key ? 'page' : undefined}
             onClick={() => { setTab(key); window.scrollTo(0, 0); }}>

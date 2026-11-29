@@ -27,8 +27,8 @@ export default function Savings({ data, raw, display, table, ledger, reload, onN
   });
 
   return (
-    <>
-      <section>
+    <div className="savings-view">
+      <section className="savings-summary">
         <div className="title-row tight">
           <p className="label">Total saved</p>
           {target > 0 && <small>{Math.round((total / target) * 100)}% of plan</small>}
@@ -47,6 +47,7 @@ export default function Savings({ data, raw, display, table, ledger, reload, onN
       </div>
       {error && <p role="alert">{error}</p>}
       {!goals.length && <p className="card muted center">No goals yet.</p>}
+      <div className="goal-grid">
       {raw.goals.map((goal) => {
         const saved = goalSaved(goal, raw.items);
         return (
@@ -73,7 +74,7 @@ export default function Savings({ data, raw, display, table, ledger, reload, onN
           </article>
         );
       })}
-
-    </>
+      </div>
+    </div>
   );
 }

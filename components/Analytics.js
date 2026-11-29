@@ -49,6 +49,56 @@ function Bars({ bars, currency }) {
   );
 }
 
+// Top five categories; the rest are grouped.
+export function BreakdownCard({ stats, currency }) {
+  const rows = stats.categories.slice(0, 5);
+  const rest = stats.categories.slice(5).reduce((sum, c) => sum + c.cents, 0);
+  if (rest) rows.push({ name: 'Everything else', cents: rest });
+
+  return (
+    <section className="card">
+      <div className="title-row tight">
+        <h2>Spending breakdown</h2>
+        <small>Categories: {stats.categories.length}</small>
+      </div>
+      {!rows.length ? <p className="muted center">No expenses in this period.</p> : (
+        <>
+          <Donut rows={rows} total={stats.total} />
+          <ul className="legend">
+            {rows.map((row, i) => (
+              <li key={row.name} className={`tone-${i}`}>
+                <div>
+                  <span className="dot" />
+                  <span className="grow">{row.name}</span>
+                  <span>{money(row.cents, currency)}</span>
+                  <small>{percent((row.cents / stats.total) * 100)}</small>
+                </div>
+                <Progress value={row.cents / stats.total} tone="inherit" />
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
+
+export function TrendCard({ stats, currency, title, controls, footer }) {
+  return (
+    <section className="card trend">
+      <div className="title-row tight">
+        <div>
+          <h2>{title}</h2>
+          <small>Average spend: {money(Math.round(stats.average / 100) * 100, currency)}/day</small>
+        </div>
+        {controls}
+      </div>
+      <Bars bars={stats.bars} currency={currency} />
+      {footer}
+    </section>
+  );
+}
+
 export default function Analytics({ data, onSetLimit }) {
   const { meta, items } = data;
   const now = today();
@@ -63,13 +113,8 @@ export default function Analytics({ data, onSetLimit }) {
     : period === 'year' ? `Spent in ${anchor.slice(0, 4)}`
     : `Spent in ${MONTHS[Number(anchor.slice(5, 7)) - 1]}${anchor.slice(0, 4) === now.slice(0, 4) ? '' : ` ${anchor.slice(0, 4)}`}`;
 
-  // Top five categories; the rest are grouped.
-  const rows = stats.categories.slice(0, 5);
-  const rest = stats.categories.slice(5).reduce((sum, c) => sum + c.cents, 0);
-  if (rest) rows.push({ name: 'Everything else', cents: rest });
-
   return (
-    <>
+    <div className="analytics">
       <div className="segmented" role="group" aria-label="Period">
         {PERIODS.map(([key, name]) => (
           <button key={key} aria-pressed={period === key} onClick={() => setPeriod(key)}>{name}</button>
@@ -96,48 +141,18 @@ export default function Analytics({ data, onSetLimit }) {
         )}
       </section>
 
-      <section className="card">
-        <div className="title-row tight">
-          <h2>Spending breakdown</h2>
-          <small>Categories: {stats.categories.length}</small>
-        </div>
-        {!rows.length ? <p className="muted center">No expenses in this period.</p> : (
-          <>
-            <Donut rows={rows} total={stats.total} />
-            <ul className="legend">
-              {rows.map((row, i) => (
-                <li key={row.name} className={`tone-${i}`}>
-                  <div>
-                    <span className="dot" />
-                    <span className="grow">{row.name}</span>
-                    <span>{money(row.cents, meta.currency)}</span>
-                    <small>{percent((row.cents / stats.total) * 100)}</small>
-                  </div>
-                  <Progress value={row.cents / stats.total} tone="inherit" />
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-      </section>
+      <BreakdownCard stats={stats} currency={meta.currency} />
 
-      <section className="card">
-        <div className="title-row tight">
-          <div>
-            <h2>{period === 'year' ? 'Monthly trend' : 'Daily trend'}</h2>
-            <small>Average spend: {money(Math.round(stats.average / 100) * 100, meta.currency)}/day</small>
-          </div>
+      <TrendCard stats={stats} currency={meta.currency} title={period === 'year' ? 'Monthly trend' : 'Daily trend'}
+        controls={
           <label className="icon-input" aria-label="Choose a date">
             <Icon name="calendar_month" />
             <input type="date" min="2000-01-01" max="2099-12-31" value={anchor}
               onClick={(e) => e.target.showPicker?.()}
               onChange={(e) => e.target.value && setAnchor(e.target.value)} />
           </label>
-        </div>
-        <Bars bars={stats.bars} currency={meta.currency} />
-        {!isCurrent && <button className="text-button" onClick={() => setAnchor(now)}>Back to today</button>}
-      </section>
-
-    </>
+        }
+        footer={!isCurrent && <button className="text-button" onClick={() => setAnchor(now)}>Back to today</button>} />
+    </div>
   );
 }

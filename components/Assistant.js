@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { today } from '../lib/dates.js';
 import { healthScore, snapshot } from '../lib/stats.js';
-import ChatSheet from './ChatSheet.js';
+import ChatSheet, { ChatList } from './ChatSheet.js';
 import { Icon, Sheet } from './ui.js';
 
 const GREETING = 'Hello! Which part of your budget can we improve today?';
@@ -23,7 +23,7 @@ function Score({ value }) {
   );
 }
 
-export default function Assistant({ data, ai, chats, onSetup }) {
+export default function Assistant({ data, ai, chats, wide, onSetup }) {
   const { meta, items, goals } = data;
   const now = today();
   const score = healthScore(items, meta, goals, now);
@@ -58,7 +58,8 @@ export default function Assistant({ data, ai, chats, onSetup }) {
   }
 
   return (
-    <>
+    <div className="assistant-view">
+      <div className="assistant-side">
       <button className="card hero-card" onClick={() => setSheet('score')}>
         <span>
           <span className="label">● Insights</span>
@@ -71,9 +72,11 @@ export default function Assistant({ data, ai, chats, onSetup }) {
       </button>
 
       <div className="chat-bar">
-        <button className="chip" onClick={() => setSheet('chats')} disabled={chats.status !== 'ready'}>
-          Chats{chats.chats.length > 0 && ` (${chats.chats.length})`}
-        </button>
+        {!wide && (
+          <button className="chip" onClick={() => setSheet('chats')} disabled={chats.status !== 'ready'}>
+            Chats{chats.chats.length > 0 && ` (${chats.chats.length})`}
+          </button>
+        )}
         <button className="chip" onClick={() => { chats.select(''); setInput(''); }} disabled={blocked || !chats.activeId}>
           <Icon name="add" size={18} />New chat
         </button>
@@ -85,13 +88,19 @@ export default function Assistant({ data, ai, chats, onSetup }) {
         </>
       )}
 
+      {wide && chats.status === 'ready' && (
+        <div className="card chat-panel"><ChatList chats={chats} /></div>
+      )}
+
       <p className="label section-label">Quick questions</p>
       <div className="quick">
         {QUICK.map(([icon, text]) => (
           <button key={text} onClick={() => send(text)} disabled={blocked}><Icon name={icon} size={18} />{text}</button>
         ))}
       </div>
+      </div>
 
+      <div className="assistant-main">
       <div className="messages" aria-live="polite">
         {[{ role: 'assistant', content: GREETING }, ...messages].map((m, i) => (
           <div key={`${chats.activeId}-${i}`} className={`message ${m.role}`}>
@@ -118,6 +127,7 @@ export default function Assistant({ data, ai, chats, onSetup }) {
           <Icon name="arrow_upward" size={20} />
         </button>
       </form>
+      </div>
       {sheet === 'chats' && <ChatSheet chats={chats} onClose={() => setSheet('')} />}
       {sheet === 'score' && (
         <Sheet title="How the score works" onClose={() => setSheet('')}>
@@ -126,6 +136,6 @@ export default function Assistant({ data, ai, chats, onSetup }) {
             : <ul className="plain">{score.penalties.map((p) => <li key={p.reason}><span className="grow">{p.reason}</span><strong>−{p.points}</strong></li>)}</ul>}
         </Sheet>
       )}
-    </>
+    </div>
   );
 }

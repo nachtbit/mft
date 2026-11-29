@@ -213,3 +213,86 @@ legend { margin-bottom: 8px; padding: 0; color: var(--secondary); font-size: 13p
 [role='alert'] { margin: 10px 0; color: var(--danger); font-size: 14px; }
 [role='status'] { margin-top: 8px; color: var(--secondary); font-size: 14px; }
 .row.card { display: flex; }
+.brand { display: none; }
+.goal-summary { padding: 8px 18px; }
+.goal-summary li { padding: 8px 0 12px; }
+.goal-summary .title-row.tight { margin: 0 0 6px; }
+
+/* ---- Tablets ---- */
+@media (min-width: 600px) and (max-width: 899px) {
+  header, main { max-width: 720px; }
+  .goal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .goal-grid .card { margin: 0; }
+  .overlay { align-items: center; padding: 24px; }
+  .sheet { border-radius: 24px; }
+}
+
+/* ---- Computers: a sidebar and dashboard layouts ---- */
+@media (min-width: 900px) {
+  :root { --side: 224px; }
+  nav { inset: 0 auto 0 0; width: var(--side); display: flex; flex-direction: column; gap: 4px; padding: calc(20px + var(--top-inset)) 12px 20px; border-top: 0; border-right: 1px solid var(--line); overflow-y: auto; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 0 10px 20px; font-size: 20px; font-weight: 700; }
+  nav button { flex-direction: row; gap: 12px; padding: 11px 12px; border-radius: 12px; font-size: 15px; text-align: left; }
+  nav button:hover { background: var(--soft); }
+  nav button[aria-current='page'] { background: var(--soft); }
+  .shell { margin-left: var(--side); }
+  .shell header, .shell main { max-width: 1280px; padding-left: 32px; padding-right: 32px; }
+  .shell header { padding-top: calc(20px + var(--top-inset)); padding-bottom: 16px; }
+  .shell header h1 .logo { display: none; }
+  .shell header h1 { font-size: 26px; }
+  .shell main { padding-bottom: 40px; }
+  .greeting strong { font-size: 26px; }
+
+  button.card:hover, .operation:hover, .chat-row:hover { filter: brightness(0.97); }
+
+  .dash-main .hero { margin-bottom: 12px; padding: 24px 28px; border-radius: 18px; background: var(--card); box-shadow: 0 1px 4px rgb(0 0 0 / 0.04); text-align: left; }
+  .dash-main .wallets { justify-content: flex-start; }
+  .dash-main .actions { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 12px; }
+  .dash-main .action { background: var(--card); }
+  .dash-main .action.primary { background: var(--primary); }
+  .widgets { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; align-items: stretch; }
+  .widgets .card { margin: 0; }
+  .trend { display: flex; flex-direction: column; }
+  .trend .chart { flex: 1; min-height: 220px; max-height: 340px; }
+  .trend .column svg { max-width: 40px; }
+
+  .analytics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .analytics > * { margin: 0; }
+  .analytics > .segmented { grid-column: 1 / -1; width: 100%; max-width: 360px; }
+  .analytics > .segmented + .card { grid-column: 1 / -1; }
+
+  .savings-view { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 24px; align-items: center; }
+  .savings-view > * { grid-column: 1 / -1; }
+  .savings-view > .savings-summary { grid-column: 1; padding: 20px 24px; border-radius: 18px; background: var(--card); box-shadow: 0 1px 4px rgb(0 0 0 / 0.04); }
+  .savings-view > .button.tall { grid-column: 2; width: auto; margin: 0; padding: 15px 28px; }
+  .goal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+  .goal-grid .card { margin: 0; }
+
+  .assistant-view { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 20px; height: calc(100dvh - 146px - var(--top-inset) - var(--bottom-inset)); min-height: 420px; }
+  .shell main:has(.assistant-view) { padding-bottom: 0; }
+  .shell main:has(.assistant-view) > .center { margin-top: 6px; }
+  .assistant-side { min-height: 0; overflow-y: auto; padding: 2px; }
+  .assistant-side .chat-bar { justify-content: flex-end; margin-bottom: 8px; }
+  .chat-panel { padding: 8px 10px; }
+  .chat-panel:empty { display: none; }
+  .assistant-main { display: flex; flex-direction: column; min-height: 0; padding: 8px 20px 16px; border-radius: 18px; background: var(--card); box-shadow: 0 1px 4px rgb(0 0 0 / 0.04); }
+  .assistant-main .messages { flex: 1; min-height: 0; margin: 0 0 12px; overflow-y: auto; }
+  .assistant-main .message p { max-width: 70%; background: var(--soft); }
+  .assistant-main .message.user p { background: var(--primary); }
+  .assistant-main > .card { background: transparent; box-shadow: none; }
+  .assistant-main > .card .button { max-width: 280px; margin-left: auto; margin-right: auto; }
+  .assistant-main .composer { position: static; flex: none; background: var(--soft); box-shadow: none; }
+
+  .profile main { max-width: 1040px; columns: 2; column-gap: 16px; }
+  .profile main > * { break-inside: avoid; }
+  .profile header { max-width: 1040px; }
+
+  .overlay { align-items: center; padding: 24px; }
+  .sheet { max-width: 520px; max-height: calc(100dvh - var(--top-inset) - 48px); border-radius: 24px; padding-bottom: 24px; box-shadow: 0 20px 60px rgb(0 0 0 / 0.25); }
+}
+
+/* Two dashboard columns need more room than the sidebar layout alone. */
+@media (min-width: 1160px) {
+  .dashboard { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(320px, 1fr); gap: 20px; align-items: start; }
+  .dash-side > .title-row:first-child { margin-top: 0; }
+}

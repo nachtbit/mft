@@ -1,11 +1,51 @@
 import { enabledCurrencies } from '../lib/currency.js';
 import { today } from '../lib/dates.js';
 import { money, percent } from '../lib/format.js';
-import { income, monthChange, savedInMonth, spent } from '../lib/stats.js';
+import { analytics, goalSaved, income, monthChange, savedInMonth, spent } from '../lib/stats.js';
+import { BreakdownCard, TrendCard } from './Analytics.js';
 import { OperationList } from './Operations.js';
 import { Icon, Progress, RatesCredit } from './ui.js';
 
-export default function Home({ data, raw, table, onAdd, onDeposit, onAll, onSelect }) {
+// Shown on wide screens only: this month's charts.
+function Widgets({ items, meta, now }) {
+  const stats = analytics(items, 'month', now, now);
+  return (
+    <div className="widgets">
+      <BreakdownCard stats={stats} currency={meta.currency} />
+      <TrendCard stats={stats} currency={meta.currency} title="This month by day" />
+    </div>
+  );
+}
+
+// Each goal in its own currency.
+function Goals({ raw, onOpen }) {
+  return (
+    <>
+      <div className="title-row">
+        <h2>Savings goals</h2>
+        <button className="text-button" onClick={onOpen}>All</button>
+      </div>
+      {!raw.goals.length ? <p className="card muted center">No goals yet.</p> : (
+        <ul className="card goal-summary">
+          {raw.goals.slice(0, 5).map((goal) => {
+            const saved = goalSaved(goal, raw.items);
+            return (
+              <li key={goal.id}>
+                <span className="title-row tight">
+                  <strong>{goal.title}</strong>
+                  <small>{money(saved, goal.currency)} of {money(goal.target, goal.currency)}</small>
+                </span>
+                <Progress value={saved / goal.target} />
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </>
+  );
+}
+
+export default function Home({ data, raw, table, wide, onAdd, onDeposit, onAll, onSelect, onOpenTab }) {
   const { meta, items, goals } = data;
   const now = today();
   const month = now.slice(0, 7);
@@ -22,7 +62,8 @@ export default function Home({ data, raw, table, onAdd, onDeposit, onAll, onSele
   const mixed = wallets.some((c) => c !== meta.currency);
 
   return (
-    <>
+    <div className="dashboard">
+      <div className="dash-main">
       <section className="hero">
         <p className="label">Total funds</p>
         <p className="balance">{money(total, meta.currency)}</p>
@@ -57,13 +98,19 @@ export default function Home({ data, raw, table, onAdd, onDeposit, onAll, onSele
         </div>
       </section>
 
+      {wide && <Widgets items={items} meta={meta} now={now} />}
+      </div>
+
+      <div className="dash-side">
       <div className="title-row">
         <h2>Recent activity</h2>
         <button className="text-button" onClick={onAll}>All</button>
       </div>
       {items.length
-        ? <OperationList items={items.slice(0, 5)} onSelect={onSelect} />
+        ? <OperationList items={items.slice(0, wide ? 7 : 5)} onSelect={onSelect} />
         : <p className="card muted center">No entries yet.</p>}
-    </>
+      {wide && <Goals raw={raw} onOpen={() => onOpenTab('savings')} />}
+      </div>
+    </div>
   );
 }
