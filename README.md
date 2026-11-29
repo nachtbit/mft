@@ -63,7 +63,8 @@ node --env-file=.env.local scripts/set-webhook.mjs
 ```
 
 This registers the webhook and puts the **Open** menu button only in the chats of users in
-`ALLOWED_IDS`; everyone else gets the ordinary commands button. It reads each setting back and
+`ALLOWED_IDS`. It also removes the bot's command list, so others should see no menu button, and
+the bot never replies to them. It reads each setting back and
 reports the result. It discards bot messages that are still waiting. While a webhook is set,
 `getUpdates` does not work. When an allowed user sends `/start`, the bot sets their Open button
 again (using `BOT_TOKEN` and `APP_URL` in Vercel), so a newly added user only has to send

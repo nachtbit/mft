@@ -66,6 +66,13 @@ const fallback = await setMenuButton({}, { type: 'commands' });
 report('Everyone else', fallback?.type !== 'web_app', 'OK, no Open button',
   'WARNING, the default still opens the app. In @BotFather use /setmenubutton to remove it.');
 
+// With no command list, the ordinary commands button has nothing to show, so others get no
+// menu button. Typing /start still works for allowed users.
+await telegram('deleteMyCommands', {});
+const commands = await telegram('getMyCommands', {});
+report('Command menu', Array.isArray(commands) && commands.length === 0, 'OK, removed',
+  'NOT removed. In @BotFather use /deletecommands.');
+
 // "Open" only in each allowed user's own chat. That user must have sent the bot a message before.
 for (const [index, id] of users.entries()) {
   const stored = await setMenuButton({ chat_id: Number(id) }, openButton);

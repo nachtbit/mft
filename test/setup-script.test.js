@@ -19,6 +19,7 @@ function fakeTelegram(options) {
       let result = true;
       if (method === 'getChatMenuButton') result = buttons.get(chat) ?? { type: 'default' };
       if (method === 'getMe') result = { has_main_web_app: Boolean(options.mainApp) };
+      if (method === 'getMyCommands') result = options.keepsCommands ? [{ command: 'start' }] : [];
       return Response.json({ ok: true, result });
     };
   `)}`;
@@ -48,6 +49,15 @@ test('only allowed users get the Open button', async () => {
   const result = await run();
   assert.equal(result.code, 0, result.output);
   assert.deepEqual(result.set, [{ type: 'commands' }, { chat: 111, type: 'web_app' }, { chat: 222, type: 'web_app' }]);
+});
+
+test('the command menu is removed, and it says if that did not work', async () => {
+  const removed = await run();
+  assert.match(removed.output, /CALL deleteMyCommands/);
+  assert.match(removed.output, /Command menu: OK, removed/);
+  const kept = await run({ keepsCommands: true });
+  assert.equal(kept.code, 1);
+  assert.match(kept.output, /Command menu: NOT removed/);
 });
 
 test('it warns when others could still see an Open button', async () => {
