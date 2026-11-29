@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../lib/client/api.js';
-import { loadKey, removeKey, restoreKey, saveKey } from '../lib/client/secureKey.js';
+import { removeAiKey, saveAiSettings } from '../lib/client/aiSettings.js';
 import { confirmAction, webApp } from '../lib/client/telegram.js';
 
 // A stable model that Google lists with a free tier.
@@ -59,46 +59,27 @@ export default function AiSettings({ backend, ai, setAi }) {
       setBusy(false);
       return;
     }
-    // Only a new key is written; otherwise the stored one stays as it is.
-    const stored = draft.trim() ? await saveKey(key) : ai.status === 'found';
-    // If the new key was not stored, drop any old one so it does not come back later.
-    if (draft.trim() && !stored) await removeKey().catch(() => {});
-    let modelSaved = true;
-    await backend.setItem('ai_model', selected).catch(() => { modelSaved = false; });
-    setAi({ key, model: selected, status: stored ? 'found' : ai.status === 'unsupported' ? 'unsupported' : 'empty' });
+    let saved = true;
+    await saveAiSettings(backend, { key, model: selected }).catch(() => { saved = false; });
+    setAi({ key, model: selected, status: 'ready' });
     setDraft('');
     setShow(false);
-    setMessage([
-      'AI is ready.',
-      !stored && 'The key could not be stored securely, so enter it again after closing the app.',
-      !modelSaved && 'The model choice could not be saved.',
-    ].filter(Boolean).join(' '));
+    setMessage(saved
+      ? 'AI is ready. Saved for all your devices.'
+      : 'AI works now, but the settings could not be saved. Try again.');
     setBusy(false);
   }
 
   async function remove() {
-    if (!(await confirmAction('Remove the API key from this device? This does not delete it in Google AI Studio.'))) return;
+    if (!(await confirmAction('Remove the API key from all your devices? This does not delete it in Google AI Studio.'))) return;
     setBusy(true);
     try {
-      await removeKey();
-      setAi({ ...ai, key: '', status: (await loadKey()).status });
+      await removeAiKey(backend);
+      setAi({ ...ai, key: '' });
       editKey('');
       setMessage('Key removed.');
     } catch {
       setMessage('Could not remove the key. Try again, or delete it in Google AI Studio.');
-    }
-    setBusy(false);
-  }
-
-  async function restore() {
-    setBusy(true);
-    try {
-      const value = await restoreKey();
-      if (!value) throw new Error('empty');
-      setAi({ ...ai, key: value, status: 'found' });
-      setMessage('Key restored.');
-    } catch {
-      setMessage('The key was not restored.');
     }
     setBusy(false);
   }
@@ -121,14 +102,9 @@ export default function AiSettings({ backend, ai, setAi }) {
       </label>
       <div className="row">
         <button type="button" onClick={() => setShow(!show)} disabled={!draft} className="text-button">{show ? 'Hide' : 'Show'}</button>
-        <a href={KEY_PAGE} target="_blank" rel="noreferrer" onClick={openKeys}>Get a key ↗</a>
+        <a href={KEY_PAGE} target="_blank" rel="noreferrer" onClick={openKeys}>Get a key in Google AI Studio ↗</a>
       </div>
-      {ai.status === 'restorable' && !ai.key && (
-        <button type="button" className="button" onClick={restore} disabled={busy}>Restore key</button>
-      )}
-      {ai.status === 'unsupported' && (
-        <p className="muted small">Secure storage is not available here. The key will be kept only until you close the app.</p>
-      )}
+      {ai.status === 'failed' && <p role="alert">Saved AI settings could not be loaded. Reopen the app.</p>}
       {!models && (
         <button type="button" className="button" disabled={busy || !key || list.loading} onClick={() => loadModels(key)}>
           {list.loading ? 'Loading…' : 'Load models'}
@@ -154,11 +130,11 @@ export default function AiSettings({ backend, ai, setAi }) {
       {list.error && <p role="alert">{list.error}</p>}
       <button className="button primary" disabled={busy || !key || !selected}>Test and save</button>
       <p className="muted small">
-        Chat messages and category totals are sent to Google. On the free tier, Google may use them to
-        improve its products, and people may review them.
+        Your key is saved in Telegram cloud storage. Chat messages and category totals are sent to
+        Google. On the free tier, Google may use them to improve its products, and people may review them.
       </p>
       <p role="status">{message}</p>
-      {(ai.key || ai.status === 'found') && (
+      {ai.key && (
         <button type="button" className="button danger" onClick={remove} disabled={busy}>Remove key</button>
       )}
     </form>

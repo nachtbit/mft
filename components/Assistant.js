@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { api } from '../lib/client/api.js';
 import { today } from '../lib/dates.js';
 import { healthScore, snapshot } from '../lib/stats.js';
+import ChatSheet from './ChatSheet.js';
 import { Icon, Sheet } from './ui.js';
 
 const GREETING = 'Hello! Which part of your budget can we improve today?';
@@ -23,7 +23,7 @@ function Score({ value }) {
   );
 }
 
-export default function Assistant({ data, ai, chat, setChat, onSetup }) {
+export default function Assistant({ data, ai, chats, onSetup }) {
   const { meta, items, goals } = data;
   const now = today();
   const score = healthScore(items, meta, goals, now);
@@ -31,33 +31,30 @@ export default function Assistant({ data, ai, chat, setChat, onSetup }) {
   const [needsSetup, setNeedsSetup] = useState(false);
   const [sheet, setSheet] = useState('');
   const end = useRef(null);
+  const seen = useRef(null);
   const ready = Boolean(ai.key && ai.model);
+  const { messages, waiting } = chats;
+  const blocked = waiting || chats.status !== 'ready';
 
+  // Follows a conversation as it grows, without jumping when the tab or a chat is opened.
   useEffect(() => {
-    if (chat.messages.length) end.current?.scrollIntoView({ block: 'nearest' });
-  }, [chat.messages.length, chat.waiting]);
+    const previous = seen.current;
+    seen.current = { id: chats.activeId, count: messages.length };
+    if (waiting || (previous && previous.id === chats.activeId && messages.length > previous.count)) {
+      end.current?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [chats.activeId, messages.length, waiting]);
 
   async function send(text) {
     const question = text.trim();
-    if (!question || chat.waiting) return;
+    if (!question || blocked) return;
     if (!ready) return setNeedsSetup(true);
-    const messages = [...chat.messages, { role: 'user', content: question }];
     setInput('');
-    setChat({ messages, waiting: true, error: '' });
-    try {
-      const { reply } = await api('/api/chat', {
-        key: ai.key,
-        model: ai.model,
-        data: snapshot(items, meta, goals, now),
-        // The last few turns, starting with a question.
-        messages: messages.slice(-7),
-      });
-      setChat({ messages: [...messages, { role: 'assistant', content: reply }], waiting: false, error: '' });
-    } catch (e) {
-      // The unanswered question goes back into the field.
-      setChat({ messages: chat.messages, waiting: false, error: e.message });
-      setInput(question);
-    }
+    const answered = await chats.send(question, {
+      key: ai.key, model: ai.model, data: snapshot(items, meta, goals, now),
+    });
+    // The unanswered question goes back into the field.
+    if (!answered) setInput(question);
   }
 
   return (
@@ -73,22 +70,37 @@ export default function Assistant({ data, ai, chat, setChat, onSetup }) {
         <Score value={score?.value} />
       </button>
 
+      <div className="chat-bar">
+        <button className="chip" onClick={() => setSheet('chats')} disabled={chats.status !== 'ready'}>
+          Chats{chats.chats.length > 0 && ` (${chats.chats.length})`}
+        </button>
+        <button className="chip" onClick={() => { chats.select(''); setInput(''); }} disabled={blocked || !chats.activeId}>
+          <Icon name="add" size={18} />New chat
+        </button>
+      </div>
+      {chats.status === 'failed' && (
+        <>
+          <p role="alert">Your chats could not be loaded.</p>
+          <button className="button" onClick={chats.load}>Retry</button>
+        </>
+      )}
+
       <p className="label section-label">Quick questions</p>
       <div className="quick">
         {QUICK.map(([icon, text]) => (
-          <button key={text} onClick={() => send(text)} disabled={chat.waiting}><Icon name={icon} size={18} />{text}</button>
+          <button key={text} onClick={() => send(text)} disabled={blocked}><Icon name={icon} size={18} />{text}</button>
         ))}
       </div>
 
       <div className="messages" aria-live="polite">
-        {[{ role: 'assistant', content: GREETING }, ...chat.messages].map((m, i) => (
-          <div key={i} className={`message ${m.role}`}>
+        {[{ role: 'assistant', content: GREETING }, ...messages].map((m, i) => (
+          <div key={`${chats.activeId}-${i}`} className={`message ${m.role}`}>
             {m.role === 'assistant' && <span className="bot"><Icon name="psychology" size={18} /></span>}
             {/* Rendered as text, never as HTML. */}
             <p>{m.content}</p>
           </div>
         ))}
-        {chat.waiting && <p className="muted">The assistant is thinking…</p>}
+        {waiting && <p className="muted">The assistant is thinking…</p>}
         <div ref={end} />
       </div>
 
@@ -97,15 +109,16 @@ export default function Assistant({ data, ai, chat, setChat, onSetup }) {
           <button className="button primary" onClick={onSetup}>Set up AI</button>
         </div>
       )}
-      {chat.error && <p role="alert">{chat.error}</p>}
+      {chats.error && <p role="alert">{chats.error}</p>}
 
       <form className="composer" onSubmit={(e) => { e.preventDefault(); send(input); }}>
         <input value={input} maxLength={500} placeholder="Ask the assistant…" aria-label="Question for the assistant"
           onChange={(e) => setInput(e.target.value)} />
-        <button className="send" aria-label="Send" disabled={chat.waiting || !input.trim()}>
+        <button className="send" aria-label="Send" disabled={blocked || !input.trim()}>
           <Icon name="arrow_upward" size={20} />
         </button>
       </form>
+      {sheet === 'chats' && <ChatSheet chats={chats} onClose={() => setSheet('')} />}
       {sheet === 'score' && (
         <Sheet title="How the score works" onClose={() => setSheet('')}>
           {!score ? <p>Not enough data yet.</p>

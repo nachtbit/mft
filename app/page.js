@@ -10,10 +10,11 @@ import NameForm from '../components/NameForm.js';
 import { AllOperations, OperationSheet } from '../components/Operations.js';
 import Profile from '../components/Profile.js';
 import Savings from '../components/Savings.js';
+import useChats from '../components/useChats.js';
 import { Header, Icon, Logo, RatesCredit } from '../components/ui.js';
 import { CURRENCY_INFO } from '../lib/categories.js';
 import { loadRates } from '../lib/client/rates.js';
-import { loadKey } from '../lib/client/secureKey.js';
+import { loadAiSettings } from '../lib/client/aiSettings.js';
 import { createBackend, webApp } from '../lib/client/telegram.js';
 import { applyTheme, cachedTheme } from '../lib/client/theme.js';
 import { enabledCurrencies } from '../lib/currency.js';
@@ -37,8 +38,7 @@ export default function Page() {
   // One sheet at a time: { type, ... }
   const [sheet, setSheet] = useState(null);
   const [ai, setAi] = useState({ key: '', model: '', status: 'loading' });
-  // The chat is kept in memory only.
-  const [chat, setChat] = useState({ messages: [], waiting: false, error: '' });
+  const chats = useChats(app?.backend);
   const [display, setDisplay] = useState('');
   const [table, setTable] = useState(null);
   const [ratesFailed, setRatesFailed] = useState(false);
@@ -63,11 +63,11 @@ export default function Page() {
     }
     setApp({ backend, ledger });
     // AI setup loads separately so tracking never waits for it.
-    const [stored, saved] = await Promise.all([
-      loadKey(),
-      backend.getItems(['ai_model']).catch(() => ({})),
-    ]);
-    setAi({ key: stored.key ?? '', model: saved.ai_model ?? '', status: stored.status });
+    try {
+      setAi({ ...(await loadAiSettings(backend)), status: 'ready' });
+    } catch {
+      setAi({ key: '', model: '', status: 'failed' });
+    }
   }, []);
 
   useEffect(() => {
@@ -165,7 +165,7 @@ export default function Page() {
             onNew={() => setSheet({ type: 'goalForm' })} onOpen={(goal) => setSheet({ type: 'goal', goalId: goal.id })} />
         )}
         {tab === 'assistant' && (
-          <Assistant data={shownData} ai={ai} chat={chat} setChat={setChat} onSetup={() => setProfile(true)} />
+          <Assistant data={shownData} ai={ai} chats={chats} onSetup={() => setProfile(true)} />
         )}
         {foreign && (tab === 'analytics' || tab === 'assistant') && <p className="center"><RatesCredit /></p>}
       </main>

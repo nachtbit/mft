@@ -9,7 +9,7 @@ A Telegram Mini App for personal finance with an optional AI assistant. The inte
   and savings actions, recent entries.
 - **Analytics:** week, month and year spending, limit, category chart, daily chart.
 - **Savings:** savings goals with manual and quick deposits.
-- **Assistant:** score and AI chat.
+- **Assistant:** score and AI chat, with saved chat sessions.
 - **Profile button:** currencies, opening balances, limit, name, light or dark theme, AI setup, backup, access check.
 
 ## Currencies
@@ -33,6 +33,8 @@ moves. The score is a simple calculation in [lib/stats.js](lib/stats.js).
 ## How it works
 
 - **Data:** Telegram CloudStorage, one separate ledger per Telegram account. There is no database.
+- **Chats:** saved in the same CloudStorage, up to 20 chats of limited length. Backups do not
+  include them.
 - **App and API:** Next.js on Vercel.
 - **AI:** the Google Gemini API, using each user's own Google AI Studio key, entered in Settings.
 - **Bot:** the menu button opens the app; allowed users also get short text replies.
@@ -83,8 +85,11 @@ inside Telegram. Use test data only in development.
 - The AI receives chat messages (limited in number and length), plus balance, limit, savings
   totals and monthly sums by category. Entry titles and goal names are not added. Anything typed
   into the chat is sent. The server writes the system prompt and only contacts `https://generativelanguage.googleapis.com`.
-- The Gemini key is kept in Telegram SecureStorage, or in memory where that is unavailable.
-  It passes through the server on AI requests. The app code does not store or log it.
+- The Gemini key and model are saved in Telegram CloudStorage, so all devices on the same
+  Telegram account share them. The key therefore leaves the device: anyone with access to the
+  Telegram account, or to what the app can read, can get it, and CloudStorage is not known to be
+  end-to-end encrypted. Use a key made only for this app. It passes through the server on AI
+  requests, and the app code does not store or log it there. Backups do not include it.
 - A Content Security Policy limits which scripts run and where the page can connect.
 - Exchange rates come straight from [ExchangeRate-API](https://www.exchangerate-api.com) to the
   browser. It receives a currency code and, like any website, the device's IP address.
