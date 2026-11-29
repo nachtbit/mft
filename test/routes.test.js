@@ -156,6 +156,40 @@ test('AI requests are rate limited', async () => {
   assert.equal(status, 429);
 });
 
+test('/start restores the Open button, only for an allowed user in a private chat', async () => {
+  process.env.APP_URL = 'https://app.test';
+  const update = (id, text = '/start', type = 'private') => ({ message: { text, from: { id }, chat: { id, type } } });
+  const send = (body, secret = SECRET) => webhook(request(body, { 'x-telegram-bot-api-secret-token': secret }));
+  chatReply = () => Response.json({ ok: true, result: true });
+
+  for (const text of ['/start', '/start@some_bot', '/start abc']) await send(update(111, text));
+  assert.equal(calls.length, 3);
+  assert.equal(calls[0].url, `https://api.telegram.org/bot${TOKEN}/setChatMenuButton`);
+  assert.equal(calls[0].options.redirect, 'error');
+  assert.deepEqual(JSON.parse(calls[0].options.body), {
+    chat_id: 111, menu_button: { type: 'web_app', text: 'Open', web_app: { url: 'https://app.test/' } },
+  });
+
+  calls.length = 0;
+  await send(update(999));
+  await send(update(111, '/start', 'group'));
+  await send(update(111, '/help'));
+  await send(update(111, '/started'));
+  await send(update(111), 'wrong');
+  await send({ message: { text: '/start', from: { id: 111 }, chat: { id: 999, type: 'private' } } });
+  assert.equal(calls.length, 0);
+
+  // The bot still replies if Telegram cannot be reached or the address is not set.
+  chatReply = () => { throw new Error(TOKEN); };
+  let [status, reply] = await read(await send(update(111)));
+  assert.deepEqual([status, reply.method], [200, 'sendMessage']);
+  calls.length = 0;
+  delete process.env.APP_URL;
+  [status, reply] = await read(await send(update(111)));
+  assert.deepEqual([status, reply.method, calls.length], [200, 'sendMessage', 0]);
+  chatReply = okReply;
+});
+
 test('webhook requires the secret and answers only allowed users in private chats', async () => {
   const update = (id, extra = {}) => ({ message: { text: '/start', from: { id }, chat: { id, type: 'private' }, ...extra } });
   const send = (body, secret = SECRET) =>
