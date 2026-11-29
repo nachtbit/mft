@@ -17,7 +17,8 @@ import { Header, Icon, Logo, RatesCredit } from '../components/ui.js';
 import { CURRENCY_INFO } from '../lib/categories.js';
 import { loadRates } from '../lib/client/rates.js';
 import { loadAiSettings } from '../lib/client/aiSettings.js';
-import { createBackend, webApp } from '../lib/client/telegram.js';
+import { api } from '../lib/client/api.js';
+import { createBackend, insideTelegram, webApp } from '../lib/client/telegram.js';
 import { applyTheme, cachedTheme } from '../lib/client/theme.js';
 import { enabledCurrencies } from '../lib/currency.js';
 import { today } from '../lib/dates.js';
@@ -48,6 +49,7 @@ export default function Page() {
 
   const start = useCallback(async () => {
     setProblem('');
+    setApp(null);
     const backend = createBackend();
     if (!backend) {
       setProblem('Open MFT from your Telegram bot. An up-to-date Telegram app is required.');
@@ -57,6 +59,16 @@ export default function Page() {
     telegram?.ready();
     telegram?.expand();
     applyTheme(cachedTheme());
+    // The app is private: the server confirms this account before anything is shown.
+    // (This hides the screens. The server separately protects every route that does anything.)
+    if (insideTelegram()) {
+      try {
+        await api('/api/session', {});
+      } catch (error) {
+        setProblem(error.message);
+        return;
+      }
+    }
     const ledger = createLedger(backend);
     try {
       setData(await ledger.loadAll());

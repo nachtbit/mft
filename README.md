@@ -40,7 +40,7 @@ moves. The score is a simple calculation in [lib/stats.js](lib/stats.js).
   include them.
 - **App and API:** Next.js on Vercel.
 - **AI:** the Google Gemini API, using each user's own Google AI Studio key, entered in Settings.
-- **Bot:** the menu button opens the app; allowed users also get short text replies.
+- **Bot:** private. Only allowed users get the Open button and replies.
 
 ## Vercel variables
 
@@ -62,12 +62,14 @@ production URL) in `.env.local`. Each allowed user should message the bot once. 
 node --env-file=.env.local scripts/set-webhook.mjs
 ```
 
-This registers the webhook and sets the menu button to **Open**, which opens the app directly, both
-as the default and in each allowed user's chat. It reads each setting back and reports the result.
-It discards bot messages that are still waiting. While a webhook is set, `getUpdates` does not work.
+This registers the webhook and puts the **Open** menu button only in the chats of users in
+`ALLOWED_IDS`; everyone else gets the ordinary commands button. It reads each setting back and
+reports the result. It discards bot messages that are still waiting. While a webhook is set,
+`getUpdates` does not work. Run it again after changing `ALLOWED_IDS`. To take the button from
+someone you removed, add `--remove=<their id>`.
 
-For an Open button in the chat list and on the bot's profile, also enable the **Main Mini App** in
-@BotFather (`/mybots` → your bot → Bot Settings → Configure Mini App) with the same URL.
+Keep the **Main Mini App** disabled in @BotFather. It adds Open buttons on the bot's profile and
+in lists that Telegram cannot limit to certain users.
 
 ## Development
 
@@ -99,7 +101,9 @@ inside Telegram. Use test data only in development.
 
 ### Limits
 
-- The page is public. It contains no user data.
+- The page is public. It contains no user data. Inside Telegram, the app shows its screens only
+  after the server confirms an allowed account. That check runs in the browser, so someone could
+  bypass it, but they would reach only their own empty storage; protected routes still refuse them.
 - On Gemini's unpaid tier, Google may use what is sent to improve its products, and human
   reviewers may read it. Google's [terms](https://ai.google.dev/gemini-api/terms) say not to send
   personal or sensitive information there, require users to be 18 or older, and require the paid
