@@ -34,7 +34,7 @@ moves. The score is a simple calculation in [lib/stats.js](lib/stats.js).
 
 - **Data:** Telegram CloudStorage, one separate ledger per Telegram account. There is no database.
 - **App and API:** Next.js on Vercel.
-- **AI:** Ollama Cloud, using each user's own API key, entered in Settings.
+- **AI:** the Google Gemini API, using each user's own Google AI Studio key, entered in Settings.
 - **Bot:** the menu button opens the app; allowed users also get short text replies.
 
 ## Vercel variables
@@ -77,13 +77,13 @@ inside Telegram. Use test data only in development.
 
 ## Security
 
-- `/api/session`, `/api/ai/test` and `/api/chat` require signed Telegram `initData`, less than
+- `/api/session`, `/api/ai/models`, `/api/ai/test` and `/api/chat` require signed Telegram `initData`, less than
   one hour old, from a user in `ALLOWED_IDS`. Missing or malformed settings refuse every request.
 - The webhook requires Telegram's secret header and ignores everyone not in `ALLOWED_IDS`.
 - The AI receives chat messages (limited in number and length), plus balance, limit, savings
   totals and monthly sums by category. Entry titles and goal names are not added. Anything typed
-  into the chat is sent. The server writes the system prompt and only contacts `https://ollama.com`.
-- The Ollama key is kept in Telegram SecureStorage, or in memory where that is unavailable.
+  into the chat is sent. The server writes the system prompt and only contacts `https://generativelanguage.googleapis.com`.
+- The Gemini key is kept in Telegram SecureStorage, or in memory where that is unavailable.
   It passes through the server on AI requests. The app code does not store or log it.
 - A Content Security Policy limits which scripts run and where the page can connect.
 - Exchange rates come straight from [ExchangeRate-API](https://www.exchangerate-api.com) to the
@@ -91,10 +91,14 @@ inside Telegram. Use test data only in development.
 
 ### Limits
 
-- The page and `/api/ai/models` are public. They contain no user data.
+- The page is public. It contains no user data.
+- On Gemini's unpaid tier, Google may use what is sent to improve its products, and human
+  reviewers may read it. Google's [terms](https://ai.google.dev/gemini-api/terms) say not to send
+  personal or sensitive information there, require users to be 18 or older, and require the paid
+  service for apps offered to users in the EEA, Switzerland or the UK.
 - Rate limits are per server instance, so they are not a spending cap.
 - The app does not encrypt ledger data. Do not assume CloudStorage is end-to-end encrypted.
-- The app trusts Telegram's script, Telegram, Vercel, Ollama and its npm packages.
+- The app trusts Telegram's script, Telegram, Vercel, Google and its npm packages.
 - Backups are unencrypted text. Keep them private.
 
 ## Credits

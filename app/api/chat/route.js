@@ -1,6 +1,6 @@
 import { buildMessages, parseSnapshot, parseTurns } from '../../../lib/server/assistant.js';
 import { HttpError, handle, json, rateLimit, readJson, requireUser } from '../../../lib/server/http.js';
-import { assertModel, chat, parseCredentials } from '../../../lib/server/ollama.js';
+import { chat, parseCredentials } from '../../../lib/server/gemini.js';
 
 export const maxDuration = 90;
 
@@ -11,9 +11,8 @@ export const POST = handle(async (request) => {
   const body = await readJson(request, 64 * 1024);
   const { key, model } = parseCredentials(body);
   const messages = buildMessages(parseSnapshot(body.data), parseTurns(body.messages));
-  await assertModel(model);
-  // Room for models that think even when asked not to.
-  const reply = await chat({ key, model, messages, maxTokens: 1500 });
+  // Thinking can count towards the limit, so it leaves room beyond the short answer.
+  const reply = await chat({ key, model, messages, maxTokens: 4096 });
   if (!reply) throw new HttpError(502, 'ai_empty');
   return json({ reply: reply.slice(0, 4000) });
 });
